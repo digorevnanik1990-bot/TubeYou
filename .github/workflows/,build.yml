@@ -27,16 +27,22 @@ jobs:
 
       - name: Create Android debug keystore
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA -keysize 2048 -validity 10000
-          fi
+          # Gradle on this runner reports the debug keystore under ~/.config/.android.
+          # Create it in both standard locations so signingReport can find it.
+          for KEYSTORE in "$HOME/.config/.android/debug.keystore" "$HOME/.android/debug.keystore"; do
+            mkdir -p "$(dirname "$KEYSTORE")"
+            if [ ! -f "$KEYSTORE" ]; then
+              keytool -genkeypair -noprompt -v \
+                -keystore "$KEYSTORE" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -dname "CN=Android Debug,O=Android,C=US" \
+                -keyalg RSA -keysize 2048 -validity 10000
+            fi
+          done
+          echo "Created keystores:"
+          ls -l "$HOME/.config/.android/debug.keystore" "$HOME/.android/debug.keystore"
 
       - name: Print Android signing fingerprints (SHA-1 / SHA-256)
         run: |
